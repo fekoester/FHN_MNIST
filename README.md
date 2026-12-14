@@ -1,5 +1,19 @@
 # FHN-MNIST: FitzHugh–Nagumo neuron networks that learn to read digits
 
+**Recurrent networks of FitzHugh–Nagumo neurons classify MNIST and Fashion-MNIST, trained by backprop through time or by backprop-free three-factor plasticity.**
+
+[![CI](https://github.com/fekoester/FHN_MNIST/actions/workflows/ci.yml/badge.svg)](https://github.com/fekoester/FHN_MNIST/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.1%2B-ee4c2c.svg)](pyproject.toml)
+
+<p align="center">
+  <img src="docs/media/benchmark.png" width="800" alt="Test accuracy on MNIST and Fashion-MNIST for all methods">
+  <br>
+  <em>Test accuracy of every method on MNIST and Fashion-MNIST (one seed, short CPU runs; table under <a href="#results">Results</a>).
+  Made by <code>scripts/benchmark.py</code> from <code>results/benchmark/results.json</code>.</em>
+</p>
+
 A dense recurrent network of **FitzHugh–Nagumo (FHN) neurons** classifies MNIST and Fashion-MNIST. It is trained in two ways:
 
 1. **Backpropagation through time** (`scripts/fhn_mnist_train.py`)
@@ -7,9 +21,17 @@ A dense recurrent network of **FitzHugh–Nagumo (FHN) neurons** classifies MNIS
    - a *teacher* mode, where a random feedback signal broadcasts the output error
    - a *reinforce* mode, where a dopamine-like reward-prediction error is the third factor
 
-![Neuron dynamics for three test digits](docs/media/dynamics.gif)
+## Quick start
 
-*Membrane voltage of six neurons, their (v, w) phase-plane paths, and the class read out from the running mean of v, step by step.*
+```bash
+pip install -e ".[video]"
+python scripts/fhn_mnist_train.py --epochs 5 --out_dir runs/bp                     # backprop through time
+python scripts/fhn_mnist_bioplasticity.py --mode teacher --epochs 3 --out_dir runs/teacher   # no backprop
+python scripts/animate_dynamics.py --checkpoint runs/bp/best.pt --out docs/media/dynamics.gif
+```
+
+The last command animates a trained network: the membrane voltage of six neurons, their (v, w) phase-plane
+paths, and the class read out from the running mean of v, step by step.
 
 ## Model
 
@@ -22,7 +44,7 @@ $$
 
 Both $v$ and $w$ are softly bounded with $5\tanh(\cdot/5)$. A linear readout of the time-averaged voltage $\bar v = \frac1T\sum_t v_t$ gives the class logits. Defaults: N = 512, T = 16, dt = 0.1, a = 0.7, b = 0.8, τ = 12.5, and orthogonal $W^{rec}$ scaled by $g/\sqrt N$.
 
-**What the dynamics actually do.** With the defaults, the simulated time $T\,dt = 1.6$ is much shorter than the recovery time constant τ = 12.5, so $w$ barely moves and no neuron spikes. As the animation shows, each neuron relaxes to one of the two stable branches of the cubic nullcline, near $v \approx \pm 3$. The network is effectively a recurrent, *bistable* relaxation network that sorts its neurons into two groups depending on the input. Running a trained model 25× longer (`--T 400`) makes fewer than 4% of neurons oscillate, and accuracy drops from 94% to 79%. The regime where real spiking contributes to the computation (larger *T·dt*, smaller τ, or *a* chosen near the Hopf point) is open to explore. `scripts/animate_dynamics.py --T ...` makes that easy to look at.
+**What the dynamics actually do.** With the defaults, the simulated time $T\,dt = 1.6$ is much shorter than the recovery time constant τ = 12.5, so $w$ barely moves and no neuron spikes. As the animation from `scripts/animate_dynamics.py` shows, each neuron relaxes to one of the two stable branches of the cubic nullcline, near $v \approx \pm 3$. The network is effectively a recurrent, *bistable* relaxation network that sorts its neurons into two groups depending on the input. Running a trained model 25× longer (`--T 400`) makes fewer than 4% of neurons oscillate, and accuracy drops from 94% to 79%. The regime where real spiking contributes to the computation (larger *T·dt*, smaller τ, or *a* chosen near the Hopf point) is open to explore. `scripts/animate_dynamics.py --T ...` makes that easy to look at.
 
 ## Learning without backprop: three-factor plasticity
 
@@ -63,8 +85,6 @@ Reproduce with `python scripts/benchmark.py`.
 | **FHN, teacher plasticity, three-factor** | 669k | **95.03%** | 83.59% |
 | FHN, reward plasticity, readout only | 5.1k | 87.36% | 77.24% |
 | FHN, reward plasticity, three-factor | 669k | 89.72% | 77.40% |
-
-![Benchmark](docs/media/benchmark.png)
 
 What this says:
 
@@ -132,6 +152,13 @@ Useful plasticity flags:
 pip install -e ".[dev,video]" && pytest
 ```
 
-## License
+## Related projects
+
+- [Oscillator-Network-Simulation](https://github.com/fekoester/Oscillator-Network-Simulation): networks of coupled SNIPER oscillators with delayed feedback.
+- [MMF](https://github.com/fekoester/MMF): master memory function for delay-based reservoir computers (IEEE TNNLS 2024).
+- [AERes](https://github.com/fekoester/AERes): attention-enhanced reservoir computing library ([arXiv:2312.16503](https://arxiv.org/abs/2312.16503)).
+- [mario-reservoir](https://github.com/fekoester/mario-reservoir): a frozen recurrent network with a ridge readout plays Super Mario World.
+
+## Licence
 
 MIT, see [LICENSE](LICENSE).

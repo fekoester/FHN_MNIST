@@ -26,6 +26,11 @@ datasets/
 *.jpeg
 *.webm
 runs/
+
+# README media is committed on purpose
+!docs/media/
+!docs/media/*.png
+!docs/media/*.gif
 outputs/
 logs/
 
